@@ -1,223 +1,204 @@
 #include <stdio.h>
 #include <string.h>
 
-#define Int __uint128_t
 
-Int mod_exp(Int b, Int exp, Int mod) {
-    b = b % mod;
-    Int res = 1;
+typedef unsigned long long int uInt;
+typedef long long int Int;
+
+
+uInt expMod(uInt base, uInt exp, uInt mod) {
+    base %= mod;
+    uInt res = 1;
     while (exp > 0) {
-        if (exp & 1)
-            res = (b * res) % mod;
-        b = (b * b) % mod;
+        if (exp & 1) res = (base * res) % mod;
+        base = (base * base) % mod;
         exp >>= 1;
     }
     return res;
-
 }
 
-Int invMod(Int a, Int b) {
+uInt invMod(uInt a, uInt m) {
     Int x1 = 1, y1 = 0;
     Int x2 = 0, y2 = 1;
-    Int a1 = a, b1 = b;
+    uInt a1 = a, m1 = m;
 
-    while (b1) {
-        Int q = a1 / b1;
-        Int r = a1 % b1;
+    while (m1) {
+        Int q = a1 / m1;
+        Int r = a1 % m1;
 
         Int x3 = x1 - q * x2;
         Int y3 = y1 - q * y2;
 
-
-        a1 = b1;
-        b1 = r;
+        a1 = m1;
+        m1 = r;
         x1 = x2;
         y1 = y2;
         x2 = x3;
         y2 = y3;
     }
-    while ((long long)x1 < 0)
-        x1 += b;
+    while (x1 < 0)
+        x1 += m;
 
-    return x1 % b;
+    return x1 % m;
 }
 
-Int mdc(Int a, Int b) {
+uInt mdc(uInt a, uInt b) {
     while (b) {
-        Int t = a;
+        uInt r = a % b;
         a = b;
-        b = a % t;
+        b = r;
     }
     return a;
-
 }
 
-
-int ehPrimo(Int n) {
+int ehPrimo(uInt n) {
     if (n < 2) return 0;
-    for (Int i = 2; i * i <= n; i++)
+    for (uInt i = 2; i * i <= n; i++)
         if (n % i == 0)
             return 0;
     return 1;
 }
-char intParaLetra(int v) {
+
+
+char intParaLetra(uInt v) {
     if (v == 28) return ' ';
-    return (v + 'A' - 2);
+    if (v >= 2 && v <= 27) return (v + 'A' - 2);
+    return '?';
 }
 
-int letraParaInt(int c) {
+
+int letraParaInt(char c) {
     if (c == ' ') return 28;
     return (c - 'A' + 2);
 }
 
-void printInt(Int x) {
-    if (x == 0) {
-        putchar('0');
-        return;
-    }
-
-    char buf[64];
-    int i = 0;
-    while (x > 0) {
-        buf[i++] = '0' + (x % 10);
-        x /= 10;
-    }
-    while (i--)
-        putchar(buf[i]);
-
-}
-
-Int lerInt() {
-    char buf[128];
-    scanf("%127s", buf);
-    Int v = 0;
-    for (int i = 0; buf[i]; i++)
-        v = v * 10 + (buf[i] - '0');
-    return v;
-}
-
 
 void gerarChavePublica() {
-    Int p, q, e;
+    uInt p, q, e;
 
-    do {
-        printf("Digite p: ");
-        p = lerInt();
-    } while (!ehPrimo(p));
+    printf("Digite p: ");
+    scanf("%llu", &p);
+    while (!ehPrimo(p)) {
+        printf("O valor de p nao e um primo");
+        scanf("%llu", &p);
+    }
 
-    do {
-        printf("Digite q: ");
-        q = lerInt();
-    } while (!ehPrimo(q));
+    printf("Digite q: ");
+    scanf("%llu", &q);
+    while (!ehPrimo(q)) {
+        printf("O valor de q nao e um primo");
+        scanf("%llu", &q);
+    }
 
     printf("Digite e: ");
-    e = lerInt();
+    scanf("%llu", &e);
 
-    Int phi = (p - 1) * (q - 1);
+    const Int phi = (p - 1) * (q - 1);
     while (mdc(e, phi) != 1) {
-        printf("e e phi nao sao coprimos");
-        e = lerInt();
+        printf("O valor de e e phi nao sao coprimos\n");
+        scanf("%llu", &e);
     }
 
-    Int n = p * q;
-
-    FILE* f = fopen("./chave-publica.txt", "w");
+    const Int n = p * q;
+    // n,e -> pbk
+    FILE *f = fopen("./chave-publica.txt", "w");
     if (!f) {
-        perror("Erro ao criar chave publica");
+        perror("Erro ao gravar a chave no arquivo");
     }
-    char bufN[64], bufE[64];
-    sprintf(bufN, "%llu", (unsigned long long)(n % ((Int)1 << 64)));
-    sprintf(bufE, "%llu", (unsigned long long)(e % ((Int)1 << 64)));
-    fprintf(f, "%s %s", bufN, bufE);
+
+    fprintf(f, "%llu %llu", n, e);
     fclose(f);
-    printInt(n);
-    printf(" ");
-    printInt(e);
 
-
+    printf("%llu %llu", n, e);
 }
 
 void criptografar() {
-    Int n, e;
+    uInt n, e;
+
     char txt[256];
     printf("Digite o texto: ");
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
     fgets(txt, 256, stdin);
     txt[strcspn(txt, "\n")] = 0;
 
     printf("Digite n: ");
-    n = lerInt();
+    scanf("%llu", &n);
 
     printf("Digite e: ");
-    e = lerInt();
+    scanf("%llu", &e);
 
-    FILE* f = fopen("msg-criptografada.txt", "w");
-    if (!f) perror("Erro ao criptografar");
+    FILE *f = fopen("mensagem-criptografada.txt", "w");
+    if (!f) perror("Erro ao gravar no arquvio");
 
     for (int i = 0; txt[i] != 0; i++) {
         if (txt[i] >= 'a' && txt[i] <= 'z') txt[i] -= 32;
         int v = letraParaInt(txt[i]);
-        int cifra = mod_exp(v, e, n);
+        uInt cifra = expMod(v, e, n);
 
-        char bufCifra[64];
-        sprintf(bufCifra, "%llu", (unsigned long long)(cifra % ((Int)1 << 64)));
-        printInt(cifra);
-        printf(" ");
+        printf("%llu ", cifra);
 
-        fprintf(f, "%s ", bufCifra);
+        fprintf(f, "%llu ", cifra);
     }
     fclose(f);
 }
+
 void descriptografar() {
-    Int p, q, e;
+    uInt p, q, e;
 
-    do {
-        printf("Digite p: ");
-        p = lerInt();
-    } while (!ehPrimo(p));
-
-    do {
-        printf("Digite q: ");
-        q = lerInt();
-    } while (!ehPrimo(q));
-
-    printf("Digite e: ");
-    e = lerInt();
-
-    Int phi = (p - 1) * (q - 1);
-    while (mdc(e, phi) != 1) {
-        printf("e e phi nao sao coprimos");
-        e = lerInt();
+    printf("Digite p: ");
+    scanf("%llu", &p);
+    while (!ehPrimo(p)) {
+        printf("O valor de p nao e um primo");
+        scanf("%llu", &p);
     }
 
-    Int n = p * q;
+    printf("Digite q: ");
+    scanf("%llu", &q);
+    while (!ehPrimo(q)) {
+        printf("O valor de q nao e um primo");
+        scanf("%llu", &q);
+    }
 
-    Int d = invMod(e, phi);
+    printf("Digite e: ");
+    scanf("%llu", &e);
 
-    FILE* f = fopen("msg-criptografada.txt", "r");
+    const uInt phi = (p - 1) * (q - 1);
+    while (mdc(e, phi) != 1) {
+        printf("O valor de e e phi nao sao coprimos");
+        scanf("%llu", &e);
+    }
+
+    uInt n = p * q;
+
+    uInt d = invMod(e, phi);
+    // n,d -> prk
+
+    FILE *f = fopen("mensagem-criptografada.txt", "r");
 
     char buf[128];
     while (fscanf(f, "%127s", buf) == 1) {
-        Int num = 0;
-        for (int i = 0; buf[i] != 0; i++) {
+        uInt num = 0;
+        for (int i = 0; buf[i] != '\0'; i++) {
             num = num * 10 + (buf[i] - '0');
         }
-        Int decri = mod_exp(num, d, n);
-        char c = intParaLetra(decri);
+        uInt cifra = expMod(num, d, n);
+        char c = intParaLetra(cifra);
         putchar(c);
     }
-
+    fclose(f);
 }
-int main() {
 
-    int opt;
-    scanf(" %d", &opt);
-    getchar();
-    if(opt == 1){
-        gerarChavePublica();
-    }else if(opt == 2){
-        criptografar();
-    }else {
-        descriptografar();
+int main(void) {
+    int es;
+    printf("Escolha uma ação:\n[1] - Gerar chave pública\n[2] - Criptografar uma mensagem\n[3] - Descriptografar uma mensagem\n");
+    scanf("%d", &es);
+    switch (es) {
+        case 1: gerarChavePublica();
+            break;
+        case 2: criptografar();
+            break;
+        default: descriptografar();
     }
     return 0;
 }

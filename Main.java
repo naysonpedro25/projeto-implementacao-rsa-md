@@ -110,7 +110,7 @@ public static String decriptografar(File f) throws FileNotFoundException {
     BigInteger d = e.modInverse(phi);
     StringBuilder msg = new StringBuilder();
 
-    FileReader fr = new FileReader(f);
+    FileReader fr = new FileReader(f); 
     try {
         String[] cifras = fr.readAllAsString().split(" ");
         for (String c : cifras) {
@@ -127,6 +127,15 @@ public static String decriptografar(File f) throws FileNotFoundException {
 void main() {
 
     try {
+        int v = scanner.nextInt();
+        if(v == 1){
+
+        }else if(v ==2){
+
+        }else{
+
+        }
+
 //        gerarChavePublica();
 //        criptografar();
         IO.println("cript: " + decriptografar(new File("./mensagem-criptografada.txt")));
